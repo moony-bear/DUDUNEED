@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+temp/
+weread_report_data.json
+weread_summary.json
+weread_summary_compact.json

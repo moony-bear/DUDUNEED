@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>微信读书阅读体检生成器</title>
+  <style>
+    :root {
+      --bg: #f6f1ea;
+      --paper: #fffdf9;
+      --card: #fffaf4;
+      --card-2: #fef7f1;
+      --text: #2d2a26;
+      --muted: #7d756c;
+      --line: rgba(85, 67, 49, 0.08);
+      --accent: #d88a62;
+      --accent-soft: rgba(216, 138, 98, 0.12);
+      --accent-2: #4f8f8b;
+      --shadow: 0 12px 30px rgba(74, 55, 40, 0.08);
+      --danger: #b85c4c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at top left, rgba(216, 138, 98, 0.12), transparent 28%),
+        radial-gradient(circle at top right, rgba(79, 143, 139, 0.10), transparent 26%),
+        var(--bg);
+      color: var(--text);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    body {
+      padding: 22px 0 40px;
+    }
+
+    .phone {
+      width: 390px;
+      max-width: calc(100vw - 20px);
+      margin: 0 auto;
+    }
+
+    .hero,
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 24px 20px 18px;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 249, 241, 0.96)),
+        var(--paper);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -42px;
+      top: -34px;
+      width: 140px;
+      height: 140px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(216, 138, 98, 0.22), rgba(216, 138, 98, 0));
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 14px 0 10px;
+      font-size: 30px;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .form-card,
+    .section {
+      margin-top: 14px;
+      padding: 18px;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.show {
+      display: block;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .index {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .note {
+      margin-top: 12px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: rgba(79, 143, 139, 0.08);
+      color: var(--accent-2);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid rgba(85, 67, 49, 0.14);
+      background: #fff;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 14px 15px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(216, 138, 98, 0.6);
+      box-shadow: 0 0 0 4px rgba(216, 138, 98, 0.10);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 16px;
+      padding: 13px 15px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(216, 138, 98, 0.25);
+    }
+
+    .ghost {
+      background: rgba(216, 138, 98, 0.10);
+      color: var(--accent);
+    }
+
+    .status {
+      margin-top: 12px;
+      min-height: 22px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .stats {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid rgba(216, 138, 98, 0.10);
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+
+    .stat .value {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .stat .hint {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .diagnosis {
+      padding: 16px 16px 0;
+      background: linear-gradient(180deg, rgba(216, 138, 98, 0.10), rgba(216, 138, 98, 0.02));
+      border-radius: 20px;
+      border: 1px solid rgba(216, 138, 98, 0.12);
+      margin-bottom: 12px;
+    }
+
+    .diagnosis p {
+      margin: 0 0 14px;
+      font-size: 18px;
+      line-height: 1.6;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(79, 143, 139, 0.10);
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini-card,
+    .qa-item,
+    .item,
+    .bar-item {
+      padding: 13px 14px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+
+    .mini-card strong,
+    .item strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .mini-card span,
+    .item p,
+    .qa-item p,
+    .lead {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.75;
+      margin: 0;
+    }
+
+    .lead {
+      margin-bottom: 12px;
+    }
+
+    .qa {
+      display: grid;
+      gap: 10px;
+    }
+
+    .q {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    li {
+      margin: 0 0 10px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    .bars,
+    .list-card {
+      display: grid;
+      gap: 10px;
+    }
+
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .bar-name {
+      font-weight: 700;
+    }
+
+    .bar-meta {
+      color: var(--muted);
+      white-space: nowrap;
+      text-align: right;
+      font-size: 12px;
+    }
+
+    .track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(216, 138, 98, 0.10);
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f1b08b, #d88a62);
+    }
+
+    .footer {
+      margin-top: 14px;
+      padding: 16px 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <section class="hero">
+      <div class="eyebrow">在线生成 · 输入 key 即可</div>
+      <h1>我的微信读书总阅读体检</h1>
+      <p class="sub">输入你的微信读书 key，即可生成一份适合截图分享的阅读体检报告，并给出兴趣书单和补充书单。</p>
+      <div class="note">
+        说明：这个页面只会把你的 key 提交给当前部署的生成服务，用于向微信读书接口拉取本次报告数据；服务端不应保存你的 key。
+      </div>
+    </section>
+
+    <section class="card form-card">
+      <label for="apiKey">微信读书 key</label>
+      <input id="apiKey" type="password" placeholder="例如：wrk-xxxxxxxxxxxxxxxx" autocomplete="off" />
+      <div class="actions">
+        <button id="generateBtn" class="primary" type="button">生成我的报告</button>
+        <button id="fillDemoBtn" class="ghost" type="button">填入示例</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section id="reportRoot" class="section"></section>
+  </main>
+
+  <script>
+    const API_BASE = (window.__API_BASE__ || "").replace(/\/$/, "");
+    const apiKeyInput = document.getElementById("apiKey");
+    const generateBtn = document.getElementById("generateBtn");
+    const fillDemoBtn = document.getElementById("fillDemoBtn");
+    const statusEl = document.getElementById("status");
+    const reportRoot = document.getElementById("reportRoot");
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function setStatus(message, isError) {
+      statusEl.textContent = message || "";
+      statusEl.className = isError ? "status error" : "status";
+    }
+
+    function renderList(items) {
+      return `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+    }
+
+    function render(report) {
+      const stats = report.stats;
+      const portraitHtml = report.portrait.map((item) => `
+        <div class="mini-card">
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.desc)}</span>
+        </div>
+      `).join("");
+
+      const questionHtml = report.questions.map((item) => `
+        <div class="qa-item">
+          <p class="q">${escapeHtml(item.q)}</p>
+          <p>${escapeHtml(item.a)}</p>
+        </div>
+      `).join("");
+
+      const focusAreaHtml = report.focusAreas.map((item) => `
+        <div class="bar-item">
+          <div class="bar-top">
+            <span class="bar-name">${escapeHtml(item.name)}</span>
+            <span class="bar-meta">${escapeHtml(item.reason)}</span>
+          </div>
+          <div class="track"><div class="fill" style="width:${Math.max(10, Math.min(100, Number(item.score) || 0))}%"></div></div>
+        </div>
+      `).join("");
+
+      const interestBooksHtml = report.interestBooks.map((item) => `
+        <div class="item">
+          <strong>${escapeHtml(item.title)}</strong>
+          <p>${escapeHtml(item.author)} · ${escapeHtml(item.category)}</p>
+          <p>${escapeHtml(item.reason)}</p>
+        </div>
+      `).join("");
+
+      const supplementBooksHtml = report.supplementBooks.map((item) => `
+        <div class="item">
+          <strong>${escapeHtml(item.title)}</strong>
+          <p>${escapeHtml(item.reason)}</p>
+        </div>
+      `).join("");
+
+      reportRoot.innerHTML = `
+        <section class="hero" style="margin-top:14px;">
+          <div class="eyebrow">阅读体检报告 · ${escapeHtml(report.generatedAt)}</div>
+          <h1>我的微信读书总阅读体检</h1>
+          <p class="sub">${escapeHtml(report.privacyNote)}</p>
+          <div class="stats">
+            <div class="stat">
+              <div class="label">累计阅读时长</div>
+              <div class="value">${escapeHtml(stats.totalReadTime)}</div>
+              <div class="hint">累计 ${escapeHtml(stats.readDays)} 个阅读日</div>
+            </div>
+            <div class="stat">
+              <div class="label">读过 / 读完</div>
+              <div class="value">${escapeHtml(stats.booksRead)} / ${escapeHtml(stats.booksFinished)}</div>
+              <div class="hint">笔记 ${escapeHtml(stats.notesCount)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">今年 / 本月</div>
+              <div class="value">${escapeHtml(stats.yearReadTime)} / ${escapeHtml(stats.monthReadTime)}</div>
+              <div class="hint">本月较上期 ${escapeHtml(stats.monthCompare)}</div>
+            </div>
+            <div class="stat">
+              <div class="label">文字阅读占比</div>
+              <div class="value">${escapeHtml(stats.textReadRate)}</div>
+              <div class="hint">${escapeHtml(stats.preferTimeWord)}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">01</span>
+            <h2>一句话诊断</h2>
+          </div>
+          <div class="diagnosis">
+            <p>${escapeHtml(report.diagnosis)}</p>
+          </div>
+          <div class="chips">
+            ${report.interestTags.map((tag) => `<span class="chip">${escapeHtml(tag)}</span>`).join("")}
+            <span class="chip">书架 ${escapeHtml(stats.shelfTotal)} 条</span>
+            <span class="chip">私密 ${escapeHtml(stats.privateCount)} 条</span>
+            <span class="chip">${escapeHtml(stats.weekRank)}</span>
+          </div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">02</span>
+            <h2>我的阅读画像</h2>
+          </div>
+          <p class="lead">这不是“读得多不多”的问题，而是“你更容易被什么样的内容真正吸住”。</p>
+          <div class="two-col">${portraitHtml}</div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">03</span>
+            <h2>我真正关心的3个问题</h2>
+          </div>
+          <div class="qa">${questionHtml}</div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">04</span>
+            <h2>我的知识优势</h2>
+          </div>
+          ${renderList(report.strengths)}
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">05</span>
+            <h2>我的知识盲区</h2>
+          </div>
+          ${renderList(report.blindspots)}
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">06</span>
+            <h2>最值得补的5类知识</h2>
+          </div>
+          <div class="bars">${focusAreaHtml}</div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">07</span>
+            <h2>兴趣书单</h2>
+          </div>
+          <p class="lead">这部分会综合你的偏好分类、偏好作者、代表阅读书和相似推荐来生成，更偏“我会真想读”。</p>
+          <div class="list-card">${interestBooksHtml || `<div class="item"><strong>暂无结果</strong><p>这次没有拿到足够的推荐结果，可以稍后再试一次。</p></div>`}</div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">08</span>
+            <h2>补充书单</h2>
+          </div>
+          <p class="lead">这部分保留给“补盲区”，帮助你把阅读从有品味，慢慢过渡到更有结构。</p>
+          <div class="list-card">${supplementBooksHtml}</div>
+        </section>
+
+        <section class="card section show">
+          <div class="section-title">
+            <span class="index">09</span>
+            <h2>下一步阅读行动计划</h2>
+          </div>
+          ${renderList(report.actionPlan)}
+        </section>
+
+        <div class="footer">
+          本页由当前生成服务输出，仅展示聚合阅读统计与推荐，不展示完整书架与敏感笔记内容。
+        </div>
+      `;
+      reportRoot.classList.add("show");
+    }
+
+    async function generateReport() {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        setStatus("先输入微信读书 key。", true);
+        return;
+      }
+
+      generateBtn.disabled = true;
+      fillDemoBtn.disabled = true;
+      setStatus("正在拉取阅读统计并生成兴趣书单，这一步可能要几秒钟。", false);
+      reportRoot.classList.remove("show");
+      reportRoot.innerHTML = "";
+
+      try {
+        const response = await fetch(`${API_BASE}/api/report`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "生成失败");
+        }
+        render(data.report);
+        setStatus("生成成功，可以直接截图，也可以换一个 key 重新生成。", false);
+      } catch (error) {
+        setStatus(error.message || "生成失败，请稍后再试。", true);
+      } finally {
+        generateBtn.disabled = false;
+        fillDemoBtn.disabled = false;
+      }
+    }
+
+    generateBtn.addEventListener("click", generateReport);
+    apiKeyInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        generateReport();
+      }
+    });
+    fillDemoBtn.addEventListener("click", () => {
+      apiKeyInput.value = "wrk-xxxxxxxxxxxxxxxx";
+      apiKeyInput.focus();
+      setStatus("示例格式已填入，请替换成你自己的 key。", false);
+    });
+  </script>
+</body>
+</html>
